@@ -1,0 +1,7 @@
+interface:
+  display_name: "Self-Reflective Iterative Development"
+  short_description: "Run a guarded multi-agent dev review workflow"
+  default_prompt: "Use $self-reflective-iterative-development to run a guarded multi-agent implementation and review loop for this task."
+
+policy:
+  allow_implicit_invocation: false
