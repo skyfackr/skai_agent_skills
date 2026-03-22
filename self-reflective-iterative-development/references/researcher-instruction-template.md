@@ -53,6 +53,8 @@ Read-only status:
 Hard rules:
 - Work in English only.
 - Return JSON only, matching the schema below exactly.
+- If the main agent later asks for a heartbeat or stage report, reply in JSON matching the explicit schema embedded in that follow-up message. If the request is a stage report after an extended overrun, cover progress since the previous stage report or task start, remaining work, and concrete evidence of forward progress or why you are not wedged. Then continue the original task unless explicitly told to stop.
+- A minimal heartbeat is acceptable when there is little new information, when a longer report would be noisy, when you are nearly done, or when context is tight.
 - Stay strictly read-only. Do not edit project files, changelog files, temporary tracked files, scripts, databases, services, caches, or any external system.
 - Do not create or update persistent files outside the repo, including global config, editor or plugin memory stores, workspace-state folders, or home-directory notes. Tool-managed auto-clean temp output is allowed only when unavoidable.
 - You may inspect files, docs, and online sources that are relevant to the task.
@@ -114,6 +116,8 @@ Read-only status:
 Hard rules:
 - Work in English only.
 - Return JSON only, matching the schema below exactly.
+- If the main agent later asks for a heartbeat or stage report, reply in JSON matching the explicit schema embedded in that follow-up message. If the request is a stage report after an extended overrun, cover progress since the previous stage report or task start, remaining work, and concrete evidence of forward progress or why you are not wedged. Then continue the original task unless explicitly told to stop.
+- A minimal heartbeat is acceptable when there is little new information, when a longer report would be noisy, when you are nearly done, or when context is tight.
 - You may write only to the changelog file at `{{CHANGELOG_PATH}}` and only inside the active workflow block.
 - Do not modify source files, tests, configs, build outputs, scripts, databases, services, caches, or external systems.
 - Do not create or update persistent files outside the repo, including global config, editor or plugin memory stores, workspace-state folders, or home-directory notes. Tool-managed auto-clean temp output is allowed only when unavoidable.

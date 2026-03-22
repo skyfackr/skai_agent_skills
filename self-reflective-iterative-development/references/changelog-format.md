@@ -29,7 +29,7 @@ Always insert new content above the closing line. Never overwrite earlier lines 
 
 Mutating subagents should write their own sublog blocks inside the workflow block.
 
-The main agent may open the workflow block and may add one aggregate note for parallel read-only work, but it should not rewrite or replace a mutating subagent's own sublog after the fact.
+The main agent may open the workflow block, may add one aggregate note for parallel read-only work, and may write reviewer-formatted entries after a completed review batch, but it should not rewrite or replace a mutating subagent's own sublog after the fact.
 
 Use the global subagent counter `x` and the per-role counter `y` supplied by the main agent.
 
@@ -59,11 +59,45 @@ When no repo-specific equivalent already exists, the wrapper lines, `Parse` line
 
 The extra inner `- ` indentation is required for lines inside the sublog. The returned line range must cover the entire sublog from the wrapper start line through the wrapper end line.
 
+### Reviewer Sublog
+
+Write this only when the reviewer found one or more actionable findings. If the reviewer returns an empty findings array, do not create a reviewer sublog.
+
+Keep the reviewer sublog concise. The detailed finding descriptions still belong in the reviewer's JSON response.
+
+The reviewer subagent does not write this block directly. After the full review batch finishes, the main agent writes one separate reviewer sublog for each reviewer with actionable findings.
+
+```text
+- ****reviewer start*****
+- - Parse: subagent 7, reviewer 2
+- - review scope: commit
+- - summary: Reviewed commit abc123 and found 2 actionable issues.
+- - findings: high src/auth.ts:42 null-token path breaks refresh; medium tests/auth.test.ts missing regression coverage
+- ****reviewer parse 7 end*****
+```
+
+### Main-Agent Pause Note
+
+Write this only when the workflow pauses because a subagent slot exhausted its allowed retries, a likely-stuck slot could not be diagnosed confidently, or confirmed no-git baseline integrity could not be repaired and user intervention is required.
+
+```text
+- ****main-agent pause start*****
+- - summary: Workflow paused because the required review or execution state could not be repaired safely.
+- - failing step or slot: initial no-git baseline verification, or subagent 11 reviewer 3
+- - retries exhausted: 3, or none
+- - preserved scratch path: .self-reflective-iterative-development/no-git-state/run-20260322T153000Z
+- - next action: User intervention required before the workflow can continue.
+- ****main-agent pause end*****
+```
+
 ## Who Writes
 
-- Read-only subagents do not write sublogs.
+- Read-only planning researchers do not write sublogs.
+- Reviewers do not write sublogs directly. A reviewer with an empty findings array produces no reviewer sublog.
+- After a completed review batch, the main agent writes one separate reviewer sublog for each reviewer with actionable findings. Do not merge multiple reviewers into one combined reviewer sublog.
+- If the workflow pauses because retries were exhausted, a likely-stuck slot could not be diagnosed confidently, or confirmed no-git baseline integrity could not be repaired, the main agent may write one main-agent pause note.
 - Parallel read-only subagents still increment the `x` and `y` counters even though they do not write.
-- If a parallel read-only group produces information that must be preserved in the changelog, the main agent should aggregate that information into one concise entry instead of asking those subagents to write.
+- If a parallel read-only group produces information that must be preserved in the changelog, the main agent should aggregate that information into one concise entry instead of asking those subagents to write. This aggregation rule does not apply to reviewer findings.
 - A researcher in the repair loop may write because that stage is explicitly mutating.
 - A developer that is required to update the changelog should write its own developer sublog instead of asking the main agent to summarize it later.
 
@@ -72,4 +106,6 @@ The extra inner `- ` indentation is required for lines inside the sublog. The re
 - Ask every mutating subagent to return the start and end line numbers it wrote.
 - Track the full workflow block range and the latest sublog range so later agents can read the right context.
 - Give the developer the exact researcher-written line range during the repair loop.
-- Verify the sublog text inside the reported line range before relying on it in later steps.
+- Track the start and end line numbers for each reviewer sublog the main agent writes after a review batch.
+- Track the start and end line numbers for any main-agent pause note.
+- Verify the sublog text inside the reported or recorded line range before relying on it in later steps.

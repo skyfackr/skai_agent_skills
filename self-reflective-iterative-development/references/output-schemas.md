@@ -6,8 +6,56 @@ Use these JSON Schema templates as starting points. Extend them when needed, but
 
 - Keep prompts in English.
 - State the role, task scope, read-only or mutating status, and any changelog path or line range.
+- If you plan to request a progress update while a subagent is still running, embed one of the explicit JSON schemas below in that follow-up message. Do not request plain-text or bullet-point heartbeat replies.
 - Include `needs_user_input` and `user_question` whenever a blocking decision is possible.
+- Treat any response with `needs_user_input: true` as an incomplete result that requires user interaction before that logical slot can complete.
 - Treat non-JSON output as failure unless the subagent explicitly reports an irrecoverable error.
+
+## Timeout Follow-Ups
+
+Use one of these explicit schemas when asking an in-flight subagent for progress.
+
+### Heartbeat
+
+Use this for lower-tier models or when you only need a minimal liveness check.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "kind": { "type": "string", "enum": ["heartbeat"] },
+    "status": { "type": "string", "enum": ["working", "blocked", "failed"] },
+    "summary": { "type": "string" },
+    "needs_user_input": { "type": "boolean" },
+    "user_question": { "type": ["string", "null"] }
+  },
+  "required": ["kind", "status", "summary", "needs_user_input", "user_question"],
+  "additionalProperties": false
+}
+```
+
+### Stage Report
+
+Use this when a more detailed progress report is necessary, especially after an extended overrun where the main agent needs proof of forward progress instead of a bare heartbeat.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "kind": { "type": "string", "enum": ["stage-report"] },
+    "status": { "type": "string", "enum": ["working", "blocked", "failed"] },
+    "summary": { "type": "string" },
+    "since_reference": { "type": "string", "enum": ["task-start", "previous-stage-report"] },
+    "progress_since_reference": { "type": "array", "items": { "type": "string" } },
+    "remaining_work": { "type": "array", "items": { "type": "string" } },
+    "forward_progress_evidence": { "type": "array", "items": { "type": "string" } },
+    "needs_user_input": { "type": "boolean" },
+    "user_question": { "type": ["string", "null"] }
+  },
+  "required": ["kind", "status", "summary", "since_reference", "progress_since_reference", "remaining_work", "forward_progress_evidence", "needs_user_input", "user_question"],
+  "additionalProperties": false
+}
+```
 
 ## Read-Only Researcher
 
@@ -83,6 +131,8 @@ Pair this schema with [researcher-instruction-template.md](researcher-instructio
 
 Pair this schema with [developer-instruction-template.md](developer-instruction-template.md).
 
+In confirmed no-git mode, return `commit_created: false` and `commit_hash: null`.
+
 ```json
 {
   "type": "object",
@@ -120,6 +170,10 @@ Pair this schema with [developer-instruction-template.md](developer-instruction-
 ## Reviewer
 
 Pair this schema with [reviewer-instruction-template.md](reviewer-instruction-template.md).
+
+In confirmed no-git mode, use `review_scope: "diff"` for both cycle-delta and session-delta reviewers supplied by [no-git-mode.md](no-git-mode.md).
+
+The main agent writes reviewer-formatted changelog entries after the full review batch finishes. The reviewer schema does not report changelog line numbers or changelog write status.
 
 ```json
 {
