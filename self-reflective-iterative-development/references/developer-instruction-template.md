@@ -8,14 +8,14 @@ Use this file to build the prompt for any `developer` subagent. Fill every place
 - `{{ROLE_SEQUENCE_INDEX}}`: developer number `y`
 - `{{TASK_OBJECTIVE}}`: exact developer task or repair task
 - `{{IMPLEMENTATION_SCOPE}}`: what this developer is expected to change
-- `{{REPO_CONTEXT}}`: branch info, git state, local constraints, and repo rules
+- `{{REPO_CONTEXT}}`: branch info, git state, local constraints, repo rules, and for mutating rounds the pre-launch `HEAD`, any sanctioned workflow-owned changelog or task-log paths, and the path-level dirty-state signals the main agent expects to remain in bounds
 - `{{MUST_READ_ITEMS}}`: files, docs, URLs, or prior summaries that must be read first; include the changelog-format reference whenever this developer may write the changelog
 - `{{IMPLEMENTATION_PLAN}}`: merged plan or latest repair plan
 - `{{CHANGELOG_PATH}}`: changelog path or `none`
 - `{{WORKFLOW_LOG_RANGE}}`: current workflow block line range or `none`
 - `{{RESEARCHER_SUBLOG_RANGE}}`: researcher-written range to read before changing code, or `none`
 - `{{CHECK_COMMANDS}}`: checks to run, or `none`
-- `{{COMMIT_REQUIREMENT}}`: usually `create one local git commit and do not push when the round is completed`; if you must return `blocked` or `failed`, do not create a placeholder checkpoint commit
+- `{{COMMIT_REQUIREMENT}}`: usually `create one local git commit and do not push when the round is completed`; if you must return `blocked` or `failed`, do not create a placeholder checkpoint commit, do not create new out-of-scope dirty paths, and do not delete protected workflow-owned changelog or task-log files before returning
 - `{{OUTPUT_SCHEMA}}`: exact JSON Schema for this developer
 
 ## Template
@@ -70,9 +70,9 @@ Hard rules:
 - Run relevant checks when possible and report their results honestly.
 - If git safety checks fail, use per-command flags or repo-local configuration. Do not run `git config --global`.
 - Create one local git commit only if you complete this round and return `status = "completed"` with `needs_user_input = false`. Do not push.
-- If you must return `blocked`, `failed`, or `needs_user_input = true`, do not create a placeholder checkpoint commit or an empty developer sublog just to report the blockage.
-- If you return `blocked`, `failed`, or `needs_user_input = true` after already writing a developer sublog, report the real line range and changelog self-check result. Do not hide written side effects with `null` metadata.
-- If you unexpectedly created a commit before discovering the block, report `commit_created = true` and the real `commit_hash` so the main agent can treat that as a failure instead of a normal blocked return.
+- If you must return `blocked`, `failed`, or `needs_user_input = true`, do not create a placeholder checkpoint commit or an empty developer sublog just to report the blockage. Before returning, remove any tentative edits that would create new out-of-scope dirty paths beyond the sanctioned workflow-owned changelog or task-log path set, and do not delete any protected workflow-owned changelog or task-log file.
+- If cleanup fails and a developer sublog, other out-of-scope dirty edit, deleted protected log file, or retained commit still exists at exit, report that retained side-effect metadata honestly so the main agent can treat the round as a failure instead of a normal blocked return.
+- If you unexpectedly created a retained commit before discovering the block, report `commit_created = true` and the real `commit_hash` so the main agent can treat that as a failure instead of a normal blocked return.
 - If the researcher concluded that no source-code change is needed, do not invent code changes. You may still need to verify existing workflow edits such as changelog updates and create the required local commit when the workflow still requires one.
 - If you hit a blocking ambiguity or forced decision, set `needs_user_input` to `true` and use `user_question` to tell the main agent what must be asked.
 
@@ -86,8 +86,9 @@ Required work:
 - Update the changelog when required by the workflow.
 - Run the requested checks when feasible.
 - Create one local git commit only for a completed checkpointable round.
-- If you return before checkpointing, leave `commit_created` as `false`, `commit_hash` as `null`, and keep `changelog_path`, `written_line_start`, `written_line_end`, and `changelog_format_ok` as `null` unless you actually wrote a changelog sublog.
-- If you already wrote a developer sublog or created a commit before blocking, return that real side-effect metadata honestly so it can be validated.
+- If you return before checkpointing and no retained developer sublog or retained commit remains at exit, leave `commit_created` as `false`, `commit_hash` as `null`, and keep `changelog_path`, `written_line_start`, `written_line_end`, and `changelog_format_ok` as `null`.
+- If cleanup failed and retained side effects still exist at exit, return that real retained metadata honestly so it can be validated and failed.
+- After a completed checkpoint commit, do not leave new out-of-scope tracked changes outside that commit. Any remaining dirty paths must already be sanctioned workflow-owned changelog or task-log paths from `{{REPO_CONTEXT}}`.
 - Verify whether the changelog format self-check passed when applicable.
 - Return changed files, checks, commit details, changelog line range, and changelog self-check results in the JSON response.
 ```

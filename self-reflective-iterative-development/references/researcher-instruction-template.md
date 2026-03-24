@@ -10,7 +10,7 @@ Use this file to build the prompt for any `researcher` subagent. Fill every plac
 - `{{TASK_OBJECTIVE}}`: exact developer task or current repair objective
 - `{{CURRENT_SCOPE}}`: what this researcher must study
 - `{{READ_ONLY_STATUS}}`: `read-only` or `mutating-changelog-only`
-- `{{REPO_CONTEXT}}`: relevant repo state, branch info, git state, and local constraints
+- `{{REPO_CONTEXT}}`: relevant repo state, branch info, git state, local constraints, and for mutating rounds the pre-launch `HEAD`, any sanctioned workflow-owned changelog or task-log paths, and the path-level dirty-state signals the main agent expects to remain in bounds
 - `{{MUST_READ_ITEMS}}`: files, docs, URLs, or prior summaries that must be read first; include the changelog-format reference whenever this researcher may write the changelog
 - `{{PRIOR_CONTEXT}}`: merged earlier research, prior decisions, or `none`
 - `{{REVIEWER_FINDINGS_JSON}}`: deduplicated aggregated reviewer issue list with canonical `issue_id` values and source metadata, or `[]`
@@ -135,8 +135,9 @@ Hard rules:
 - If you complete and write a researcher sublog, that sublog becomes the durable triage record for the next developer step until a later checkpoint supersedes it. Do not omit child-decision identifiers or source-finding membership that would be needed after pause-resume or compaction.
 - Use the exact researcher sublog wrapper for your role and indices, including the `Parse: subagent x, researcher y` line, the inner `- - ` indentation, and the `researcher parse x end` closing line. Do not replace the sublog with flat prose.
 - After writing the changelog, self-check that the reported line range covers the full sublog from wrapper start through wrapper end.
-- If you return `blocked`, `failed`, or `needs_user_input = true` before writing a researcher sublog, keep `written_line_start`, `written_line_end`, and `changelog_format_ok` as `null` while still returning the active `changelog_path`.
-- If you return `blocked`, `failed`, or `needs_user_input = true` after already writing a researcher sublog, report the real line range and changelog self-check result. Do not hide written side effects with `null` metadata.
+- If you return `blocked`, `failed`, or `needs_user_input = true`, remove any tentative edits that would create new out-of-scope dirty paths beyond the sanctioned workflow-owned changelog or task-log path set, and do not delete any protected workflow-owned changelog or task-log file.
+- If no retained researcher sublog remains at exit, keep `written_line_start`, `written_line_end`, and `changelog_format_ok` as `null` while still returning the active `changelog_path`.
+- If cleanup fails and a retained researcher sublog, deleted protected log file, or other out-of-scope dirty delta still exists at exit, report the real retained line range and changelog self-check result so the main agent can treat the round as a failure.
 - If you encounter a blocking ambiguity or forced decision, set `needs_user_input` to `true` and use `user_question` to tell the main agent what must be asked.
 - Do not create commits.
 
@@ -151,6 +152,6 @@ Required work:
 - Read the changelog-format reference before writing the changelog.
 - Write a changelog sublog that records every triage decision individually, including each `issue_id`, `aggregated_issue_id`, `source_finding_refs`, `decision`, `reason`, and `repair_plan`.
 - Produce one or more `issue_decisions` entries per aggregated issue as needed. Every decision must include the parent `aggregated_issue_id` and one or more `source_finding_refs` that point to the exact original reviewer findings supporting that decision. When no split is needed, use the same value for `issue_id` and `aggregated_issue_id`; when a split is needed, derive deterministic child `issue_id` values such as `<aggregated_issue_id>.1`.
-- If you stop before writing a researcher sublog, keep the real `changelog_path` and return null line and changelog-format fields instead of inventing metadata.
+- If you stop before writing a retained researcher sublog, keep the real `changelog_path` and return null line and changelog-format fields instead of inventing metadata.
 - Return concise, implementation-ready guidance for the developer and report whether your changelog format self-check passed.
 ```

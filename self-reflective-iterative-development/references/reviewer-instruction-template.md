@@ -9,7 +9,7 @@ Use this file to build the prompt for any `reviewer` subagent. Fill every placeh
 - `{{REVIEW_SCOPE}}`: `commit`, `changelog`, `diff`, or `full-project`
 - `{{TASK_OBJECTIVE}}`: original developer request
 - `{{REVIEW_TARGET}}`: current-round checkpoint commit for a completed developer round, branch comparison, changelog focus, or project scope
-- `{{REPO_CONTEXT}}`: branch info, git state, local constraints, and repo rules
+- `{{REPO_CONTEXT}}`: branch info, git state, local constraints, repo rules, and for `commit` review any checkpoint-validation notes the main agent already established about the sanctioned workflow-owned changelog or task-log baseline
 - `{{MUST_READ_ITEMS}}`: files, docs, URLs, prior summaries, or `none`
 - `{{CHANGELOG_PATH}}`: changelog path or `none`
 - `{{WORKFLOW_LOG_RANGE}}`: current workflow block line range or `none`
@@ -55,7 +55,7 @@ Hard rules:
 - Perform a deep, careful, multi-dimensional review.
 - Do not rush.
 - Do not artificially narrow the scope below the requested review scope.
-- For `commit` review, inspect only the current-round checkpoint commit supplied by the main agent for a completed developer round. If the workflow has not produced such a commit, or if the target is missing, stale, or inconsistent with the current round, treat the review as blocked instead of substituting another checkpoint.
+- For `commit` review, inspect only the current-round checkpoint commit supplied by the main agent for a completed developer round. The main agent is expected to validate beforehand that this checkpoint is the round's only new reviewable tracked artifact beyond any sanctioned workflow-owned changelog or task-log baseline, and that unrelated preexisting repo edits were rejected before the round started. If the workflow has not produced such a commit, or if the target is missing, stale, or inconsistent with the current round, treat the review as blocked instead of substituting another checkpoint.
 - Call out concrete issue locations whenever possible.
 - Make each finding self-contained: explain why it is a real issue, why it matters, and what should happen next.
 - When reviewing follow-up fixes, verify whether earlier issues were actually fixed, regressed, or reasonably rejected.

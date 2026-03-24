@@ -7,6 +7,8 @@ Read this file before creating or extending the workflow changelog.
 - Reuse an existing repo-defined changelog or task log if repo rules, developer instructions, or an existing file already define one.
 - Otherwise create a new project-level `changelog.md`.
 - Follow the repository's language and ordering conventions when they exist. If nothing defines the language, default to English.
+- The selected changelog or task-log path becomes a workflow-owned artifact for the active run.
+- If the workflow creates a new changelog or task-log file because none existed, that file may still be untracked until a later checkpoint, but blocked-round cleanup must not delete or rename it.
 
 ## Workflow Block
 
@@ -163,9 +165,9 @@ When a repair-loop researcher triages aggregated issues, record every triage dec
 - ****developer parse 2 end*****
 ```
 
-Do not create an empty developer sublog just to report a blocked or failed round. If a developer returns before writing approved changelog content for a checkpointable round, omit the developer sublog and use `null` developer changelog metadata in the JSON result, including `changelog_path`, `written_line_start`, `written_line_end`, and `changelog_format_ok`.
+Do not create an empty developer sublog just to report a blocked or failed round. If a developer returns without a retained developer sublog at exit, omit the developer sublog and use `null` developer changelog metadata in the JSON result, including `changelog_path`, `written_line_start`, `written_line_end`, and `changelog_format_ok`. If the developer tentatively wrote a sublog and then removed it during blocked-round cleanup, still report null retained metadata. Null line metadata does not authorize deleting the workflow-owned changelog or task-log file itself when that file is protected for the active run.
 
-Do not create an empty researcher sublog just to report a blocked or failed fix-triage round. If a fix-triage researcher returns before writing approved changelog content, keep the active changelog path and use `null` line ranges and `null` changelog-format metadata in the JSON result.
+Do not create an empty researcher sublog just to report a blocked or failed fix-triage round. If a fix-triage researcher returns without a retained researcher sublog at exit, keep the active changelog path and use `null` line ranges and `null` changelog-format metadata in the JSON result. If the researcher tentatively wrote a sublog and then removed it during blocked-round cleanup, still report null retained line metadata. Null line metadata does not authorize deleting the workflow-owned changelog or task-log file itself when that file is protected for the active run.
 
 The extra inner `- ` indentation is required for lines inside the sublog. Reviewer finding field lines use one extra `- ` level below each `finding N:` wrapper. Do not collapse structured reviewer fields into free text. The returned line range must cover the entire sublog from the wrapper start line through the wrapper end line.
 
@@ -188,8 +190,8 @@ For reviewer sublogs, `review target` must match the actual scope the reviewer i
 - A researcher in the repair loop may write because that stage is explicitly mutating.
 - If a fix-triage researcher splits one aggregated reviewer issue into multiple child decisions, keep the reviewer sublogs unchanged and record the split plus each child decision's exact `source finding refs` only in the researcher output and researcher sublog.
 - A developer that is required to update the changelog should write its own developer sublog instead of asking the main agent to summarize it later.
-- A fix-triage researcher that returns blocked or failed before writing may omit a researcher sublog entirely. Do not create an empty sublog or placeholder changelog entry just to record the blockage.
-- A developer that returns blocked or failed before checkpointing may omit a developer sublog entirely. Do not create an empty sublog or placeholder checkpoint entry just to record the blockage.
+- A fix-triage researcher that returns blocked or failed may omit a researcher sublog entirely only if no retained researcher sublog remains at exit and the protected workflow-owned changelog or task-log file still exists. Do not create an empty sublog or placeholder changelog entry just to record the blockage.
+- A developer that returns blocked or failed before checkpointing may omit a developer sublog entirely only if no retained developer sublog remains at exit and any protected workflow-owned changelog or task-log file still exists. Do not create an empty sublog or placeholder checkpoint entry just to record the blockage.
 
 ## Line Tracking
 
@@ -197,6 +199,8 @@ For reviewer sublogs, `review target` must match the actual scope the reviewer i
 - Track the full workflow block range and the latest sublog range so later agents can read the right context.
 - Track reviewer sublog ranges separately and pass the relevant reviewer range or ranges to the repair-loop researcher when they exist.
 - Track the aggregated reviewer issue map sublog range separately and pass it to the repair-loop researcher when it exists.
+- Track any workflow-owned changelog or task-log path that must continue to exist between rounds, even when that file is currently untracked.
+- Treat reported line ranges as retained-at-exit ranges only. Tentative sublog content that was fully removed during blocked-round cleanup should not be reported as a retained range.
 - When building the deduplicated aggregated reviewer issue list for the repair-loop researcher, assign each aggregated issue a canonical stable `issue_id` and persist enough provenance in the aggregated reviewer issue map sublog to map each aggregated issue back to the supporting reviewer sublog range or ranges and the source finding identity.
 - Track the latest completed repair-loop researcher sublog range separately from the pre-triage aggregated reviewer issue map so pause-resume logic can choose the correct durable recovery source.
 - When a fix-triage researcher splits an aggregated issue, record the mapping from `aggregated_issue_id` to each derived child `issue_id` and that child's exact `source finding refs` in the researcher output and researcher sublog.
@@ -205,5 +209,5 @@ For reviewer sublogs, `review target` must match the actual scope the reviewer i
 - If the durable aggregated reviewer issue map sublog and the transient `{{REVIEWER_FINDINGS_JSON}}` handoff disagree before a completed researcher sublog exists for that round, stop and repair the mismatch before continuing the repair loop.
 - Give the developer the exact researcher-written line range during the repair loop.
 - Verify the sublog text inside the reported line range before relying on it in later steps.
-- When a blocked developer writes no developer sublog, use null developer changelog metadata instead of inventing a synthetic range.
-- When a blocked fix-triage researcher writes no researcher sublog, keep the active changelog path and use null line-range and changelog-format metadata instead of inventing synthetic values.
+- When a blocked developer retains no developer sublog at exit, use null developer changelog metadata instead of inventing a synthetic range, but still require any protected workflow-owned changelog or task-log file to exist.
+- When a blocked fix-triage researcher retains no researcher sublog at exit, keep the active changelog path and use null line-range and changelog-format metadata instead of inventing synthetic values, but still require any protected workflow-owned changelog or task-log file to exist.

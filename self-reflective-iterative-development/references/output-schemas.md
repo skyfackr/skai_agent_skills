@@ -11,7 +11,7 @@ Use these JSON Schema templates as starting points. Extend them when needed, but
 - For fix-triage prompts, `{{REVIEWER_FINDINGS_JSON}}` must be a deduplicated aggregated issue list with canonical stable `issue_id` values and provenance back to the source reviewer findings. Reviewer sublogs remain the raw archival record and are not the same artifact as the triage issue list.
 - When an aggregated reviewer issue map sublog exists in the changelog, `{{REVIEWER_FINDINGS_JSON}}` must be its transient mirror. If the two disagree, repair the handoff before continuing the repair loop.
 - When reviewer results are archived into the changelog, preserve the concrete review target and every structured reviewer finding field without lossy summarization.
-- Do not force placeholder commits or empty changelog entries just to satisfy schema fields. Use `false` and `null` values only when a blocked round truly created no checkpoint commit and wrote no changelog sublog; otherwise return the real side-effect metadata.
+- Do not force placeholder commits or empty changelog entries just to satisfy schema fields. These metadata fields describe retained-at-exit state. Use `false` and `null` values only when a blocked round exits without a retained checkpoint commit or retained changelog sublog; if cleanup failed and retained side effects still exist at exit, return the real retained metadata. Protected workflow-owned changelog or task-log file existence is main-agent state and must still be preserved even when line metadata is `null`.
 - Treat non-JSON output as failure unless the subagent explicitly reports an irrecoverable error.
 
 ## Read-Only Researcher
@@ -60,7 +60,7 @@ When the changelog already contains an aggregated reviewer issue map sublog, the
 
 `issue_id` in the output schema is the decision identifier. When no split is needed, use the aggregated issue's canonical `issue_id` as both `issue_id` and `aggregated_issue_id`. When a split is needed, keep `aggregated_issue_id` equal to the parent aggregated issue id and derive deterministic child `issue_id` values such as `<aggregated_issue_id>.1`, `<aggregated_issue_id>.2`. In both cases, `source_finding_refs` must name the exact reviewer finding or findings that belong to that decision; split child decisions must not rely only on the shared parent `aggregated_issue_id` for traceability.
 
-Blocked or failed fix-triage researcher results may validly report the active `changelog_path` with `written_line_start`, `written_line_end`, and `changelog_format_ok` set to `null` when no researcher sublog was written. If the researcher already wrote a sublog before blocking, it must return the real line range and format result.
+Blocked or failed fix-triage researcher results may validly report the active `changelog_path` with `written_line_start`, `written_line_end`, and `changelog_format_ok` set to `null` when no retained researcher sublog exists at exit. If cleanup failed and a researcher sublog still exists at exit, it must return the real retained line range and format result so the main agent can fail the round. Null line metadata does not authorize deleting the active workflow-owned changelog or task-log file.
 
 ```json
 {
@@ -112,7 +112,7 @@ Blocked or failed fix-triage researcher results may validly report the active `c
 
 Pair this schema with [developer-instruction-template.md](developer-instruction-template.md).
 
-Blocked or failed developer results may validly report `commit_created: false` and `commit_hash: null` only when no checkpoint commit was actually created. If the developer did not write a changelog sublog, `changelog_path`, `written_line_start`, `written_line_end`, and `changelog_format_ok` may also be `null`. If the developer already wrote a sublog or created a commit before blocking, it must return the real metadata.
+Blocked or failed developer results may validly report `commit_created: false` and `commit_hash: null` only when no retained checkpoint commit exists at exit. If the developer has no retained changelog sublog at exit, `changelog_path`, `written_line_start`, `written_line_end`, and `changelog_format_ok` may also be `null`. If cleanup failed and a retained sublog or retained commit still exists at exit, it must return the real retained metadata so the main agent can fail the round. Null developer changelog metadata does not authorize deleting a protected workflow-owned changelog or task-log file.
 
 ```json
 {
