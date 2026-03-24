@@ -5,8 +5,10 @@ Use these JSON Schema templates as starting points. Extend them when needed, but
 ## Common Rules
 
 - Keep prompts in English.
-- State the role, task scope, read-only or mutating status, and any changelog path or line range.
+- State the role, task scope, read-only or mutating status, relevant git context, and any changelog path or line range.
 - Include `needs_user_input` and `user_question` whenever a blocking decision is possible.
+- Reviewer findings should explain both the issue and why it is a real problem.
+- When reviewer results are archived into the changelog, preserve the concrete review target and every structured reviewer finding field without lossy summarization.
 - Treat non-JSON output as failure unless the subagent explicitly reports an irrecoverable error.
 
 ## Read-Only Researcher
@@ -135,12 +137,13 @@ Pair this schema with [reviewer-instruction-template.md](reviewer-instruction-te
         "properties": {
           "severity": { "type": "string", "enum": ["critical", "high", "medium", "low"] },
           "title": { "type": "string" },
+          "reasoning": { "type": "string" },
           "description": { "type": "string" },
           "location": { "type": "string" },
           "is_regression_of": { "type": ["string", "null"] },
           "suggested_next_step": { "type": "string" }
         },
-        "required": ["severity", "title", "description", "location", "is_regression_of", "suggested_next_step"],
+        "required": ["severity", "title", "reasoning", "description", "location", "is_regression_of", "suggested_next_step"],
         "additionalProperties": false
       }
     },

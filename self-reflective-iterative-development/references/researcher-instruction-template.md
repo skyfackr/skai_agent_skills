@@ -1,6 +1,6 @@
 # Researcher Instruction Template
 
-Use this file to build the prompt for any `researcher` subagent. Fill every placeholder before sending the prompt.
+Use this file to build the prompt for any `researcher` subagent. Fill every placeholder before sending it.
 
 ## Placeholder Guide
 
@@ -10,10 +10,11 @@ Use this file to build the prompt for any `researcher` subagent. Fill every plac
 - `{{TASK_OBJECTIVE}}`: exact developer task or current repair objective
 - `{{CURRENT_SCOPE}}`: what this researcher must study
 - `{{READ_ONLY_STATUS}}`: `read-only` or `mutating-changelog-only`
-- `{{REPO_CONTEXT}}`: relevant repo state, branch info, and local constraints
+- `{{REPO_CONTEXT}}`: relevant repo state, branch info, git state, and local constraints
 - `{{MUST_READ_ITEMS}}`: files, docs, URLs, or prior summaries that must be read first; include the changelog-format reference whenever this researcher may write the changelog
 - `{{PRIOR_CONTEXT}}`: merged earlier research, prior decisions, or `none`
 - `{{REVIEWER_FINDINGS_JSON}}`: aggregated reviewer findings JSON or `[]`
+- `{{REVIEWER_SUBLOG_RANGES}}`: reviewer sublog range or ranges written by the main agent, or `none`
 - `{{CHANGELOG_PATH}}`: changelog path or `none`
 - `{{WORKFLOW_LOG_RANGE}}`: current workflow block line range or `none`
 - `{{LAST_SUBLOG_RANGE}}`: latest relevant sublog range or `none`
@@ -99,6 +100,9 @@ Prior context:
 Reviewer findings JSON:
 {{REVIEWER_FINDINGS_JSON}}
 
+Reviewer sublog ranges:
+{{REVIEWER_SUBLOG_RANGES}}
+
 Changelog path:
 {{CHANGELOG_PATH}}
 
@@ -118,6 +122,7 @@ Hard rules:
 - Do not modify source files, tests, configs, build outputs, scripts, databases, services, caches, or external systems.
 - Do not create or update persistent files outside the repo, including global config, editor or plugin memory stores, workspace-state folders, or home-directory notes. Tool-managed auto-clean temp output is allowed only when unavoidable.
 - Read the changelog-format reference before writing any changelog line.
+- Read the reviewer sublog range or ranges directly when they are provided. Do not rely only on a main-agent paraphrase. Treat the archived review scope, review target, and each structured reviewer finding field as first-class repair input.
 - For every reviewer finding, decide whether it is a real issue, whether it should be fixed, and what the repair plan is or why no change is needed.
 - Record your conclusions in the changelog using the workflow format and return the written line range.
 - Use the exact researcher sublog wrapper for your role and indices, including the `Parse: subagent x, researcher y` line, the inner `- - ` indentation, and the `researcher parse x end` closing line. Do not replace the sublog with flat prose.
@@ -130,6 +135,7 @@ Required output schema:
 
 Required work:
 - Read the provided reviewer findings and prior workflow context.
+- Read the latest reviewer sublog range or ranges when they are provided, including the archived review target and every structured reviewer finding field.
 - Validate each finding against the repo, requirements, and references.
 - Read the changelog-format reference before writing the changelog.
 - Write a changelog sublog summarizing decisions and repair guidance.

@@ -8,14 +8,14 @@ Use this file to build the prompt for any `developer` subagent. Fill every place
 - `{{ROLE_SEQUENCE_INDEX}}`: developer number `y`
 - `{{TASK_OBJECTIVE}}`: exact developer task or repair task
 - `{{IMPLEMENTATION_SCOPE}}`: what this developer is expected to change
-- `{{REPO_CONTEXT}}`: branch info, local constraints, and repo rules
+- `{{REPO_CONTEXT}}`: branch info, git state, local constraints, and repo rules
 - `{{MUST_READ_ITEMS}}`: files, docs, URLs, or prior summaries that must be read first; include the changelog-format reference whenever this developer may write the changelog
 - `{{IMPLEMENTATION_PLAN}}`: merged plan or latest repair plan
 - `{{CHANGELOG_PATH}}`: changelog path or `none`
 - `{{WORKFLOW_LOG_RANGE}}`: current workflow block line range or `none`
 - `{{RESEARCHER_SUBLOG_RANGE}}`: researcher-written range to read before changing code, or `none`
 - `{{CHECK_COMMANDS}}`: checks to run, or `none`
-- `{{COMMIT_REQUIREMENT}}`: usually `create one local git commit and do not push`
+- `{{COMMIT_REQUIREMENT}}`: usually `create one local git commit and do not push`, or `no-commit` when the main agent explicitly exempts this step
 - `{{OUTPUT_SCHEMA}}`: exact JSON Schema for this developer
 
 ## Template
@@ -70,7 +70,7 @@ Hard rules:
 - Run relevant checks when possible and report their results honestly.
 - If git safety checks fail, use per-command flags or repo-local configuration. Do not run `git config --global`.
 - Create a local git commit when required. Do not push.
-- If the researcher concluded that no code change is needed, return a no-op result rather than inventing work.
+- If the researcher concluded that no source-code change is needed, do not invent code changes. You may still need to verify existing workflow edits such as changelog updates and create the required local commit when the workflow still requires one.
 - If you hit a blocking ambiguity or forced decision, set `needs_user_input` to `true` and use `user_question` to tell the main agent what must be asked.
 
 Required output schema:
@@ -82,7 +82,7 @@ Required work:
 - Read the changelog-format reference if you will write the changelog.
 - Update the changelog when required by the workflow.
 - Run the requested checks when feasible.
-- Create the required local commit unless this step is explicitly a no-op.
+- Create the required local commit unless the main agent explicitly declares that this step is `no-commit`.
 - Verify whether the changelog format self-check passed when applicable.
 - Return changed files, checks, commit details, changelog line range, and changelog self-check results in the JSON response.
 ```

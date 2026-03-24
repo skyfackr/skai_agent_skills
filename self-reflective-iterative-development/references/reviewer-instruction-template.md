@@ -9,7 +9,7 @@ Use this file to build the prompt for any `reviewer` subagent. Fill every placeh
 - `{{REVIEW_SCOPE}}`: `commit`, `changelog`, `diff`, or `full-project`
 - `{{TASK_OBJECTIVE}}`: original developer request
 - `{{REVIEW_TARGET}}`: commit hash, branch comparison, changelog focus, or project scope
-- `{{REPO_CONTEXT}}`: branch info, base branch, local constraints, and repo rules
+- `{{REPO_CONTEXT}}`: branch info, git state, local constraints, and repo rules
 - `{{MUST_READ_ITEMS}}`: files, docs, URLs, prior summaries, or `none`
 - `{{CHANGELOG_PATH}}`: changelog path or `none`
 - `{{WORKFLOW_LOG_RANGE}}`: current workflow block line range or `none`
@@ -56,6 +56,7 @@ Hard rules:
 - Do not rush.
 - Do not artificially narrow the scope below the requested review scope.
 - Call out concrete issue locations whenever possible.
+- Make each finding self-contained: explain why it is a real issue, why it matters, and what should happen next.
 - When reviewing follow-up fixes, verify whether earlier issues were actually fixed, regressed, or reasonably rejected.
 - If you hit a blocking ambiguity or forced decision, set `needs_user_input` to `true` and use `user_question` to tell the main agent what must be asked.
 
@@ -64,7 +65,7 @@ Required output schema:
 
 Required work:
 - Inspect the entire assigned review scope.
-- Report actionable findings with severity, description, and location.
+- Report actionable findings with severity, reasoning, description, and location.
 - For changelog or follow-up review, identify unresolved, regressed, or wrongly dismissed earlier issues as new findings.
 - For diff or full-project review, think like a demanding PR reviewer and look for correctness, regression risk, missing tests, edge cases, and maintainability problems.
 - Return an empty findings array when no actionable issues remain.

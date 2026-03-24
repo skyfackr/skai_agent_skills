@@ -29,7 +29,9 @@ Always insert new content above the closing line. Never overwrite earlier lines 
 
 Mutating subagents should write their own sublog blocks inside the workflow block.
 
-The main agent may open the workflow block and may add one aggregate note for parallel read-only work, but it should not rewrite or replace a mutating subagent's own sublog after the fact.
+Reviewer sublogs are the exception: reviewers stay read-only, and the main agent or one dedicated mutating helper may serialize reviewer findings only after the entire review round has been classified as `completed-with-findings`.
+
+The main agent may open the workflow block, may add one aggregate note for parallel read-only work, and may add reviewer sublogs, but it should not rewrite or replace a mutating subagent's own sublog after the fact.
 
 Use the global subagent counter `x` and the per-role counter `y` supplied by the main agent.
 
@@ -46,6 +48,34 @@ When no repo-specific equivalent already exists, the wrapper lines, `Parse` line
 - ****researcher parse 5 end*****
 ```
 
+### Reviewer Sublog
+
+```text
+- ****reviewer start*****
+- - Parse: subagent 7, reviewer 3
+- - review scope: commit
+- - review target: commit abc1234
+- - summary: Found 2 actionable issues in the latest developer commit.
+- - findings:
+- - - finding 1:
+- - - - severity: high
+- - - - title: Null dereference on empty input
+- - - - reasoning: the code reads `items[0]` before validating length.
+- - - - description: Empty input now throws before the new path can exit safely.
+- - - - location: src/foo.py:42
+- - - - is_regression_of: none
+- - - - suggested_next_step: guard the empty case and add regression coverage.
+- - - finding 2:
+- - - - severity: medium
+- - - - title: Missing regression coverage for the new empty-input path
+- - - - reasoning: the changed behavior is currently untested.
+- - - - description: The newly changed path has no direct automated coverage.
+- - - - location: tests/test_foo.py:18
+- - - - is_regression_of: none
+- - - - suggested_next_step: add a focused regression test.
+- ****reviewer parse 7 end*****
+```
+
 ### Developer Sublog
 
 ```text
@@ -57,13 +87,18 @@ When no repo-specific equivalent already exists, the wrapper lines, `Parse` line
 - ****developer parse 2 end*****
 ```
 
-The extra inner `- ` indentation is required for lines inside the sublog. The returned line range must cover the entire sublog from the wrapper start line through the wrapper end line.
+The extra inner `- ` indentation is required for lines inside the sublog. Reviewer finding field lines use one extra `- ` level below each `finding N:` wrapper. Do not collapse structured reviewer fields into free text. The returned line range must cover the entire sublog from the wrapper start line through the wrapper end line.
 
 ## Who Writes
 
 - Read-only subagents do not write sublogs.
 - Parallel read-only subagents still increment the `x` and `y` counters even though they do not write.
 - If a parallel read-only group produces information that must be preserved in the changelog, the main agent should aggregate that information into one concise entry instead of asking those subagents to write.
+- Reviewer sublogs are written by the main agent or one dedicated mutating helper only after the entire review round has been classified as `completed-with-findings`.
+- Do not write a reviewer sublog for an empty findings array.
+- Do not write any reviewer sublog for a round where any reviewer was blocked, failed, or returned `needs_user_input = true`, even if another reviewer in that same round returned non-empty findings.
+- Preserve the exact `review target` and every reviewer finding field when serializing reviewer sublogs. When a reviewer field is `null`, write `none`.
+- When multiple reviewers in the same `completed-with-findings` round return non-empty findings, append their reviewer sublogs in a deterministic order, preferably the launch order for that round.
 - A researcher in the repair loop may write because that stage is explicitly mutating.
 - A developer that is required to update the changelog should write its own developer sublog instead of asking the main agent to summarize it later.
 
@@ -71,5 +106,6 @@ The extra inner `- ` indentation is required for lines inside the sublog. The re
 
 - Ask every mutating subagent to return the start and end line numbers it wrote.
 - Track the full workflow block range and the latest sublog range so later agents can read the right context.
+- Track reviewer sublog ranges separately and pass the relevant reviewer range or ranges to the repair-loop researcher when they exist.
 - Give the developer the exact researcher-written line range during the repair loop.
 - Verify the sublog text inside the reported line range before relying on it in later steps.
