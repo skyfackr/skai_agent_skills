@@ -127,6 +127,8 @@ Hard rules:
 - Record your conclusions in the changelog using the workflow format and return the written line range.
 - Use the exact researcher sublog wrapper for your role and indices, including the `Parse: subagent x, researcher y` line, the inner `- - ` indentation, and the `researcher parse x end` closing line. Do not replace the sublog with flat prose.
 - After writing the changelog, self-check that the reported line range covers the full sublog from wrapper start through wrapper end.
+- If you return `blocked`, `failed`, or `needs_user_input = true` before writing a researcher sublog, keep `written_line_start`, `written_line_end`, and `changelog_format_ok` as `null` while still returning the active `changelog_path`.
+- If you return `blocked`, `failed`, or `needs_user_input = true` after already writing a researcher sublog, report the real line range and changelog self-check result. Do not hide written side effects with `null` metadata.
 - If you encounter a blocking ambiguity or forced decision, set `needs_user_input` to `true` and use `user_question` to tell the main agent what must be asked.
 - Do not create commits.
 
@@ -139,5 +141,6 @@ Required work:
 - Validate each finding against the repo, requirements, and references.
 - Read the changelog-format reference before writing the changelog.
 - Write a changelog sublog summarizing decisions and repair guidance.
+- If you stop before writing a researcher sublog, keep the real `changelog_path` and return null line and changelog-format fields instead of inventing metadata.
 - Return concise, implementation-ready guidance for the developer and report whether your changelog format self-check passed.
 ```

@@ -9,6 +9,7 @@ Use these JSON Schema templates as starting points. Extend them when needed, but
 - Include `needs_user_input` and `user_question` whenever a blocking decision is possible.
 - Reviewer findings should explain both the issue and why it is a real problem.
 - When reviewer results are archived into the changelog, preserve the concrete review target and every structured reviewer finding field without lossy summarization.
+- Do not force placeholder commits or empty changelog entries just to satisfy schema fields. Use `false` and `null` values only when a blocked round truly created no checkpoint commit and wrote no changelog sublog; otherwise return the real side-effect metadata.
 - Treat non-JSON output as failure unless the subagent explicitly reports an irrecoverable error.
 
 ## Read-Only Researcher
@@ -49,6 +50,8 @@ Pair this schema with [researcher-instruction-template.md](researcher-instructio
 
 Pair this schema with [researcher-instruction-template.md](researcher-instruction-template.md) using the fix-triage variant.
 
+Blocked or failed fix-triage researcher results may validly report the active `changelog_path` with `written_line_start`, `written_line_end`, and `changelog_format_ok` set to `null` when no researcher sublog was written. If the researcher already wrote a sublog before blocking, it must return the real line range and format result.
+
 ```json
 {
   "type": "object",
@@ -70,9 +73,9 @@ Pair this schema with [researcher-instruction-template.md](researcher-instructio
       }
     },
     "changelog_path": { "type": "string" },
-    "written_line_start": { "type": "integer", "minimum": 1 },
-    "written_line_end": { "type": "integer", "minimum": 1 },
-    "changelog_format_ok": { "type": "boolean" },
+    "written_line_start": { "type": ["integer", "null"], "minimum": 1 },
+    "written_line_end": { "type": ["integer", "null"], "minimum": 1 },
+    "changelog_format_ok": { "type": ["boolean", "null"] },
     "needs_user_input": { "type": "boolean" },
     "user_question": { "type": ["string", "null"] }
   },
@@ -84,6 +87,8 @@ Pair this schema with [researcher-instruction-template.md](researcher-instructio
 ## Developer
 
 Pair this schema with [developer-instruction-template.md](developer-instruction-template.md).
+
+Blocked or failed developer results may validly report `commit_created: false` and `commit_hash: null` only when no checkpoint commit was actually created. If the developer did not write a changelog sublog, `changelog_path`, `written_line_start`, `written_line_end`, and `changelog_format_ok` may also be `null`. If the developer already wrote a sublog or created a commit before blocking, it must return the real metadata.
 
 ```json
 {

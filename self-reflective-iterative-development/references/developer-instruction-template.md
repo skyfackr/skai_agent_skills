@@ -15,7 +15,7 @@ Use this file to build the prompt for any `developer` subagent. Fill every place
 - `{{WORKFLOW_LOG_RANGE}}`: current workflow block line range or `none`
 - `{{RESEARCHER_SUBLOG_RANGE}}`: researcher-written range to read before changing code, or `none`
 - `{{CHECK_COMMANDS}}`: checks to run, or `none`
-- `{{COMMIT_REQUIREMENT}}`: usually `create one local git commit and do not push`, or `no-commit` when the main agent explicitly exempts this step
+- `{{COMMIT_REQUIREMENT}}`: usually `create one local git commit and do not push when the round is completed`; if you must return `blocked` or `failed`, do not create a placeholder checkpoint commit
 - `{{OUTPUT_SCHEMA}}`: exact JSON Schema for this developer
 
 ## Template
@@ -69,7 +69,10 @@ Hard rules:
 - After writing the changelog, self-check that the reported line range covers the full sublog from wrapper start through wrapper end.
 - Run relevant checks when possible and report their results honestly.
 - If git safety checks fail, use per-command flags or repo-local configuration. Do not run `git config --global`.
-- Create a local git commit when required. Do not push.
+- Create one local git commit only if you complete this round and return `status = "completed"` with `needs_user_input = false`. Do not push.
+- If you must return `blocked`, `failed`, or `needs_user_input = true`, do not create a placeholder checkpoint commit or an empty developer sublog just to report the blockage.
+- If you return `blocked`, `failed`, or `needs_user_input = true` after already writing a developer sublog, report the real line range and changelog self-check result. Do not hide written side effects with `null` metadata.
+- If you unexpectedly created a commit before discovering the block, report `commit_created = true` and the real `commit_hash` so the main agent can treat that as a failure instead of a normal blocked return.
 - If the researcher concluded that no source-code change is needed, do not invent code changes. You may still need to verify existing workflow edits such as changelog updates and create the required local commit when the workflow still requires one.
 - If you hit a blocking ambiguity or forced decision, set `needs_user_input` to `true` and use `user_question` to tell the main agent what must be asked.
 
@@ -82,7 +85,9 @@ Required work:
 - Read the changelog-format reference if you will write the changelog.
 - Update the changelog when required by the workflow.
 - Run the requested checks when feasible.
-- Create the required local commit unless the main agent explicitly declares that this step is `no-commit`.
+- Create one local git commit only for a completed checkpointable round.
+- If you return before checkpointing, leave `commit_created` as `false`, `commit_hash` as `null`, and keep `changelog_path`, `written_line_start`, `written_line_end`, and `changelog_format_ok` as `null` unless you actually wrote a changelog sublog.
+- If you already wrote a developer sublog or created a commit before blocking, return that real side-effect metadata honestly so it can be validated.
 - Verify whether the changelog format self-check passed when applicable.
 - Return changed files, checks, commit details, changelog line range, and changelog self-check results in the JSON response.
 ```

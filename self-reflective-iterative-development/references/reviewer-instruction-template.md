@@ -8,7 +8,7 @@ Use this file to build the prompt for any `reviewer` subagent. Fill every placeh
 - `{{ROLE_SEQUENCE_INDEX}}`: reviewer number `y`
 - `{{REVIEW_SCOPE}}`: `commit`, `changelog`, `diff`, or `full-project`
 - `{{TASK_OBJECTIVE}}`: original developer request
-- `{{REVIEW_TARGET}}`: commit hash, branch comparison, changelog focus, or project scope
+- `{{REVIEW_TARGET}}`: current-round checkpoint commit for a completed developer round, branch comparison, changelog focus, or project scope
 - `{{REPO_CONTEXT}}`: branch info, git state, local constraints, and repo rules
 - `{{MUST_READ_ITEMS}}`: files, docs, URLs, prior summaries, or `none`
 - `{{CHANGELOG_PATH}}`: changelog path or `none`
@@ -55,6 +55,7 @@ Hard rules:
 - Perform a deep, careful, multi-dimensional review.
 - Do not rush.
 - Do not artificially narrow the scope below the requested review scope.
+- For `commit` review, inspect only the current-round checkpoint commit supplied by the main agent for a completed developer round. If the workflow has not produced such a commit, or if the target is missing, stale, or inconsistent with the current round, treat the review as blocked instead of substituting another checkpoint.
 - Call out concrete issue locations whenever possible.
 - Make each finding self-contained: explain why it is a real issue, why it matters, and what should happen next.
 - When reviewing follow-up fixes, verify whether earlier issues were actually fixed, regressed, or reasonably rejected.
@@ -73,7 +74,7 @@ Required work:
 
 ## Scope Notes
 
-- `commit`: review the latest developer commit in depth.
+- `commit`: review the newly created developer checkpoint commit for a completed current round in depth. If the target is missing or ambiguous, treat the review as blocked instead of guessing.
 - `changelog`: review the workflow changelog, prior decisions, and whether follow-up changes actually resolved earlier findings.
 - `diff`: review the current branch against the chosen base branch as a PR.
 - `full-project`: review the whole project only after explicit confirmation when the workflow requires it.
