@@ -1,0 +1,27 @@
+{
+  "name": "skai-agent-skills",
+  "owner": {
+    "name": "skyfackr"
+  },
+  "metadata": {
+    "version": "1.0.0",
+    "description": "my public agent skill kits"
+  },
+  "plugins": [
+    {
+      "name": "self-reflective-iterative-development",
+      "source": "./.claude-code-skills/self-reflective-iterative-development",
+      "description": "Guarded multi-agent implementation, review, and repair workflow with strict JSON contracts, changelog tracking, checkpoint commits, and repeated researcher-developer-reviewer loops.",
+      "category": "workflow",
+      "tags": [
+        "workflow",
+        "multi-agent",
+        "review",
+        "git",
+        "changelog",
+        "repair-loop"
+      ],
+      "strict": true
+    }
+  ]
+}
