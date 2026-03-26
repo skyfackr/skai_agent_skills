@@ -1,0 +1,27 @@
+{
+  "name": "self-reflective-iterative-development",
+  "version": "1.0.0",
+  "description": "Guarded multi-agent implementation, review, and repair workflow with strict JSON contracts, changelog tracking, checkpoint commits, and repeated researcher-developer-reviewer loops.",
+  "author": {
+    "name": "skyfackr"
+  },
+  "homepage": "https://github.com/skyfackr/skai_agent_skills",
+  "repository": "https://github.com/skyfackr/skai_agent_skills",
+  "keywords": [
+    "workflow",
+    "multi-agent",
+    "git",
+    "review",
+    "changelog",
+    "repair-loop"
+  ],
+  "skills": [
+    "./skills/self-reflective-iterative-development"
+  ],
+  "agents": [
+    "./agents/srid-researcher.md",
+    "./agents/srid-fix-triage-researcher.md",
+    "./agents/srid-developer.md",
+    "./agents/srid-reviewer.md"
+  ]
+}
