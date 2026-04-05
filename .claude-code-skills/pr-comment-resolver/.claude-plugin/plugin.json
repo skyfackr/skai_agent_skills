@@ -1,0 +1,20 @@
+{
+  "name": "pr-comment-resolver",
+  "version": "1.0.0",
+  "description": "Resolves pull request code change requests from review comments with a structured completion protocol.",
+  "author": {
+    "name": "skyfackr"
+  },
+  "homepage": "https://github.com/skyfackr/skai_agent_skills",
+  "repository": "https://github.com/skyfackr/skai_agent_skills",
+  "keywords": [
+    "pull-request",
+    "review",
+    "comments",
+    "workflow",
+    "resolution"
+  ],
+  "skills": [
+    "./skills/pr-comment-resolver"
+  ]
+}

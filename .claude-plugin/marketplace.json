@@ -22,6 +22,19 @@
         "repair-loop"
       ],
       "strict": true
+    },
+    {
+      "name": "pr-comment-resolver",
+      "source": "./.claude-code-skills/pr-comment-resolver",
+      "description": "Resolves pull request code change requests from review comments with a structured completion protocol.",
+      "category": "workflow",
+      "tags": [
+        "pull-request",
+        "review",
+        "comments",
+        "resolution"
+      ],
+      "strict": true
     }
   ]
 }
